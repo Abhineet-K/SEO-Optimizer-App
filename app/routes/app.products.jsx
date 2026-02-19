@@ -249,6 +249,7 @@ export default function ProductsPage() {
     // --- Render ---
     return (
         <Page
+            fullWidth
             title="Products"
             subtitle={`${pagination.totalProducts} products · Page ${pagination.currentPage} of ${pagination.totalPages}`}
             primaryAction={{

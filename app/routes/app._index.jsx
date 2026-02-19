@@ -214,21 +214,6 @@ export default function SeoDashboard() {
             </BlockStack>
           </Card>
         </InlineGrid>
-
-        {/* Empty state: no products synced yet */}
-        {summary.totalProducts === 0 && (
-          <Card>
-            <BlockStack gap="300" inlineAlign="center">
-              <Text as="p" variant="bodyMd" alignment="center">
-                No products synced yet. Head to the Products page to sync your
-                catalog.
-              </Text>
-              <Link to="/app/products" style={{ textDecoration: "none" }}>
-                <Button variant="primary">Go to Products</Button>
-              </Link>
-            </BlockStack>
-          </Card>
-        )}
       </BlockStack>
     </Page>
   );
