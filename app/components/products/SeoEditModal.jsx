@@ -1,22 +1,10 @@
-/**
- * SeoEditModal — Modal for editing a product's SEO title and meta description.
- */
+// Modal for editing a product's SEO title and meta description.
+// Only shows validation errors after the user hits Save, and the
+// Save button stays disabled until something actually changes.
 
 import { useState, useEffect } from "react";
 import { Modal, BlockStack, TextField, Divider, Text } from "@shopify/polaris";
 
-/**
- * @param {{
- *   product: Object | null,
- *   seoTitle: string,
- *   seoDescription: string,
- *   onSeoTitleChange: (value: string) => void,
- *   onSeoDescriptionChange: (value: string) => void,
- *   onSave: () => void,
- *   onClose: () => void,
- *   isSaving: boolean,
- * }} props
- */
 export function SeoEditModal({
     product,
     seoTitle,
@@ -27,7 +15,7 @@ export function SeoEditModal({
     onClose,
     isSaving,
 }) {
-    // Reset attempted-save flag when modal opens/closes
+    // Reset the "tried to save" flag whenever the modal opens/closes
     const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
     useEffect(() => {
         if (!product) setHasAttemptedSave(false);
@@ -35,10 +23,11 @@ export function SeoEditModal({
 
     if (!product) return null;
 
-    // Dirty check — compare against the same initial values set by handleEditOpen
+    // Has the user actually changed anything from the original values?
     const isDirty =
         seoTitle !== (product.seoTitle || "") ||
         seoDescription !== (product.seoDescription || "");
+
 
     const titleError =
         seoTitle.length > 0 && seoTitle.length < 30

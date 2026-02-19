@@ -1,22 +1,15 @@
-/**
- * Product Mutations — Server-side action logic for product SEO updates.
- * Handles Shopify GraphQL calls and local DB updates.
- */
+// Handles saving SEO changes. Pushes the update to Shopify via GraphQL
+// and then updates our local database + recalculates the score.
 
 import prisma from "../db.server";
 import { UPDATE_PRODUCT_SEO_MUTATION } from "../constants/graphql";
 import { calculateSeoScore } from "./seo-scoring.server";
 
-/**
- * Update a product's SEO fields in Shopify and the local database.
- *
- * @param {Object} admin - Shopify admin API instance (from authenticate.admin)
- * @param {{ productId: string, seoTitle: string, seoDescription: string }} data
- * @returns {Promise<{ ok: boolean, intent: string, productId?: string, error?: string }>}
- */
+// Saves a product's SEO title and meta description.
+// First updates Shopify, then syncs the change to our local DB and rescores.
 export async function updateProductSeo(admin, { productId, seoTitle, seoDescription }) {
     try {
-        // 1. Update Shopify via GraphQL
+        // Push the SEO changes to Shopify
         const response = await admin.graphql(UPDATE_PRODUCT_SEO_MUTATION, {
             variables: {
                 product: {
@@ -40,7 +33,7 @@ export async function updateProductSeo(admin, { productId, seoTitle, seoDescript
             };
         }
 
-        // 2. Update local DB and recalculate score
+        // Now update our local copy and recalculate the score
         const existingProduct = await prisma.product.findUnique({
             where: { id: productId },
         });

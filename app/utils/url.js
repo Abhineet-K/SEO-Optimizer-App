@@ -1,20 +1,5 @@
-/**
- * URL builder for the products page.
- * Pure function — no React dependency.
- */
-
-/**
- * Build a URL for the products list page with query params.
- * Only includes params that differ from defaults.
- *
- * @param {Object} options
- * @param {number}  [options.page=1]
- * @param {string}  [options.sortField="seoScore"]
- * @param {string}  [options.sortDir="asc"]
- * @param {string[]} [options.issues=[]]
- * @param {string}  [options.q=""]
- * @returns {string}
- */
+// Builds a URL for the products list page with the right query params.
+// Only includes params that differ from defaults, keeping URLs clean.
 export function buildProductsUrl({
     page = 1,
     sortField = "seoScore",

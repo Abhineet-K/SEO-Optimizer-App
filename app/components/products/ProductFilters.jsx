@@ -1,21 +1,9 @@
-/**
- * ProductFilters — Search bar + issue filter for the products table.
- */
+// Search bar and issue type filter for the product list.
+// Wraps Polaris's Filters component with our SEO-specific options.
 
 import { Box, Filters, ChoiceList } from "@shopify/polaris";
 import { ALL_ISSUE_TYPES } from "../../constants/seo";
 
-/**
- * @param {{
- *   queryValue: string,
- *   selectedIssues: string[],
- *   onSearchChange: (value: string) => void,
- *   onSearchClear: () => void,
- *   onIssueFilterChange: (value: string[]) => void,
- *   onIssueFilterRemove: () => void,
- *   onClearAll: () => void,
- * }} props
- */
 export function ProductFilters({
     queryValue,
     selectedIssues,

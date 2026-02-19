@@ -1,14 +1,9 @@
-/**
- * ScoreBadge — Reusable SEO score badge with automatic tone.
- * Used on both the dashboard and products pages.
- */
+// Simple score badge that picks a color automatically.
+// Green for 80+, yellow for 60-79, red for anything lower.
 
 import { Badge } from "@shopify/polaris";
 import { getScoreTone } from "../../utils/seo-helpers";
 
-/**
- * @param {{ score: number, size?: "small" | "medium" | "large" }} props
- */
 export function ScoreBadge({ score, size }) {
     return (
         <Badge tone={getScoreTone(score)} size={size}>

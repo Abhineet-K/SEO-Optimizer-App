@@ -1,3 +1,6 @@
+// The main product list table. Shows title, SEO score, issues, and action buttons.
+// Titles link out to the Shopify admin; sorting is handled via IndexTable's built-in support.
+
 import {
     IndexTable,
     Text,
@@ -10,17 +13,6 @@ import {
 import { SORTABLE_COLUMNS } from "../../constants/seo";
 import { getScoreTone, getIssueTone } from "../../utils/seo-helpers";
 
-/**
- * @param {{
- *   products: Array,
- *   sortField: string,
- *   sortDir: string,
- *   onSortChange: (headingIndex: number, direction: string) => void,
- *   onEditOpen: (product: Object) => void,
- *   onIssuesOpen: (product: Object) => void,
- *   syncStatus: { isSaving: boolean, isSyncing: boolean, updatingProductId: string | null },
- * }} props
- */
 export function ProductTable({
     products,
     sortField,

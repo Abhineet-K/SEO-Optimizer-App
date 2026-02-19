@@ -25,7 +25,7 @@ import { SeoEditModal } from "../components/products/SeoEditModal";
 import { SeoAuditModal } from "../components/products/SeoAuditModal";
 import { ProductDetailModal } from "../components/products/ProductDetailModal";
 
-// ─── LOADER ─────────────────────────────────────────────────────────
+// --- Data loading ---
 export const loader = async ({ request }) => {
     const { session } = await authenticate.admin(request);
     const url = new URL(request.url);
@@ -40,7 +40,7 @@ export const loader = async ({ request }) => {
             .filter(Boolean),
     });
 
-    // Check for products auto-synced via webhooks in the last 5 minutes
+    // Were any products auto-synced via webhooks recently? (last 5 min)
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
     const recentWebhookEvents = await prisma.webhookEvent.findMany({
         where: {
@@ -52,7 +52,7 @@ export const loader = async ({ request }) => {
         take: 10,
     });
 
-    // Look up product titles for the recently synced products
+    // Grab the titles of recently synced products so we can show them in a banner
     let recentSyncedProducts = [];
     if (recentWebhookEvents.length > 0) {
         recentSyncedProducts = await prisma.product.findMany({
@@ -72,7 +72,7 @@ export const loader = async ({ request }) => {
     };
 };
 
-// ─── ACTION ─────────────────────────────────────────────────────────
+// --- Form actions (sync + SEO updates) ---
 export const action = async ({ request }) => {
     const { admin, session } = await authenticate.admin(request);
     const formData = await request.formData();
@@ -99,7 +99,7 @@ export const action = async ({ request }) => {
     return { ok: false, error: "Unknown intent" };
 };
 
-// ─── COMPONENT ──────────────────────────────────────────────────────
+// --- Page component ---
 export default function ProductsPage() {
     const { products, pagination, filters, shopDomain, recentSyncedProducts } =
         useLoaderData();
@@ -108,14 +108,14 @@ export default function ProductsPage() {
     const navigation = useNavigation();
     const navigate = useNavigate();
 
-    // ── Modal state ──
+    // Which modals are open and what data they're editing
     const [editingProduct, setEditingProduct] = useState(null);
     const [seoTitle, setSeoTitle] = useState("");
     const [seoDescription, setSeoDescription] = useState("");
     const [issuesModalProduct, setIssuesModalProduct] = useState(null);
     const [detailProduct, setDetailProduct] = useState(null);
 
-    // ── Derived state ──
+    // Computed values based on what the fetcher is currently doing
     const updatingProductId = fetcher.formData?.get("productId") || null;
     const isSyncing =
         fetcher.state !== "idle" && fetcher.formData?.get("intent") === "sync";
@@ -130,7 +130,7 @@ export default function ProductsPage() {
         (filters.selectedIssues?.length || 0) > 0 ||
         (filters.searchQuery?.length || 0) > 0;
 
-    // Reconciliation banner dismissal
+    // Let the user dismiss the reconciliation and webhook banners
     const [dismissedReconcile, setDismissedReconcile] = useState(false);
     const showReconcileBanner =
         !dismissedReconcile &&
@@ -141,7 +141,7 @@ export default function ProductsPage() {
     const showWebhookBanner =
         !dismissedWebhookSync && recentSyncedProducts.length > 0;
 
-    // ── Filter / Sort / Search state ──
+    // Local UI state for filters, sorting, and search
     const [selectedIssues, setSelectedIssues] = useState(
         filters.selectedIssues || [],
     );
@@ -149,7 +149,7 @@ export default function ProductsPage() {
     const [sortDir, setSortDir] = useState(filters.sortDir || "asc");
     const [queryValue, setQueryValue] = useState(filters.searchQuery || "");
 
-    // ── URL builder (uses current state with overrides) ──
+    // Builds a URL with current filter/sort state, letting you override specific parts
     const buildUrl = useCallback(
         (overrides = {}) =>
             buildProductsUrl({
@@ -162,7 +162,7 @@ export default function ProductsPage() {
         [pagination.currentPage, sortField, sortDir, selectedIssues, queryValue],
     );
 
-    // ── Handlers ──
+    // Event handlers
     const handleSync = useCallback(() => {
         fetcher.submit({ intent: "sync" }, { method: "POST" });
     }, [fetcher]);
@@ -230,7 +230,7 @@ export default function ProductsPage() {
         navigate(buildUrl({ q: "", page: 1 }));
     }, [buildUrl, navigate]);
 
-    // Debounced search — navigate 400ms after user stops typing
+    // Wait 400ms after the user stops typing before actually searching
     useEffect(() => {
         if (queryValue === (filters.searchQuery || "")) return;
         const timer = setTimeout(() => {
@@ -246,7 +246,7 @@ export default function ProductsPage() {
         navigate("/app/products");
     }, [navigate]);
 
-    // ── Render ──
+    // --- Render ---
     return (
         <Page
             title="Products"

@@ -1,24 +1,11 @@
-/**
- * Product Queries — Server-side loader logic for the products page.
- * Handles fetching, filtering, sorting, searching, and paginating products.
- */
+// Handles all the database queries for the products list page.
+// Supports filtering, sorting, searching, and pagination.
 
 import prisma from "../db.server";
 import { PAGE_SIZE } from "../constants/seo";
 
-/**
- * Fetch products for a shop with filtering, sorting, search, and pagination.
- *
- * @param {string} shopDomain
- * @param {{
- *   page?: number,
- *   sortField?: string,
- *   sortDir?: string,
- *   searchQuery?: string,
- *   selectedIssues?: string[],
- * }} options
- * @returns {Promise<{ products: Array, pagination: Object, filters: Object }>}
- */
+// Fetches products for a shop with all the list page features applied.
+// Returns paginated results along with the active filter state.
 export async function getFilteredProducts(shopDomain, options = {}) {
     const {
         page = 1,
@@ -28,7 +15,7 @@ export async function getFilteredProducts(shopDomain, options = {}) {
         selectedIssues = [],
     } = options;
 
-    // Fetch all products for this shop
+    // Pull all products for this shop, sorted as requested
     let products = await prisma.product.findMany({
         where: { shopDomain },
         orderBy: {
@@ -37,14 +24,14 @@ export async function getFilteredProducts(shopDomain, options = {}) {
         },
     });
 
-    // Parse issues for filtering
+    // Parse the JSON-encoded issues array so we can filter on it
     products = products.map((p) => ({
         ...p,
         issues: JSON.parse(p.issues || "[]"),
         lastSyncedAt: p.lastSyncedAt.toISOString(),
     }));
 
-    // Apply search filter
+    // Search by title or handle
     if (searchQuery) {
         const q = searchQuery.toLowerCase();
         products = products.filter(
@@ -54,14 +41,14 @@ export async function getFilteredProducts(shopDomain, options = {}) {
         );
     }
 
-    // Apply issue filter (show products that have ANY of the selected issues)
+    // Show only products that have at least one of the selected issues
     if (selectedIssues.length > 0) {
         products = products.filter((p) =>
             p.issues.some((issue) => selectedIssues.includes(issue)),
         );
     }
 
-    // Pagination
+    // Slice for the current page
     const totalProducts = products.length;
     const totalPages = Math.max(1, Math.ceil(totalProducts / PAGE_SIZE));
     const currentPage = Math.min(Math.max(1, page), totalPages);

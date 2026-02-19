@@ -1,6 +1,5 @@
-/**
- * SeoAuditModal — Full pass/fail audit of all SEO criteria for a product.
- */
+// Shows a full pass/fail breakdown of all SEO checks for a product.
+// Failed checks show the current value and a recommendation to fix it.
 
 import {
     Modal,
@@ -13,12 +12,6 @@ import {
 } from "@shopify/polaris";
 import { getScoreTone, getIssueTone, buildAuditChecks } from "../../utils/seo-helpers";
 
-/**
- * @param {{
- *   product: Object | null,
- *   onClose: () => void,
- * }} props
- */
 export function SeoAuditModal({ product, onClose }) {
     if (!product) return null;
 

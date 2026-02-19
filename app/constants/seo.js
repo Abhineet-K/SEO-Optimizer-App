@@ -1,11 +1,8 @@
-/**
- * SEO-related constants shared across the app.
- */
-
-/** Products per page in the product list */
+// How many products to show per page in the product list.
 export const PAGE_SIZE = 25;
 
-/** All possible SEO issue types (must match seo-scoring.server.js output) */
+// Every type of SEO issue the scoring engine can flag.
+// These need to stay in sync with what seo-scoring.server.js produces.
 export const ALL_ISSUE_TYPES = [
     "Title Too Short",
     "Title Too Long",
@@ -14,10 +11,11 @@ export const ALL_ISSUE_TYPES = [
     "Keyword Missing",
 ];
 
-/** Column keys that support sorting in the product table */
+// Which columns can be sorted in the product table.
 export const SORTABLE_COLUMNS = ["title", "seoScore"];
 
-/** Score thresholds for tone classification */
+// Score boundaries for deciding color / tone.
+// 80+ is green, 60-79 is yellow, below 60 is red.
 export const SCORE_THRESHOLDS = {
     GOOD: 80,
     FAIR: 60,

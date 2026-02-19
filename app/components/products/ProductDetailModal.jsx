@@ -1,6 +1,5 @@
-/**
- * ProductDetailModal — Full product report showing metadata and SEO audit.
- */
+// Shows a detailed report for a single product, including its metadata,
+// SEO fields with length indicators, and a full audit checklist.
 
 import {
     Modal,
@@ -18,13 +17,6 @@ import {
     buildAuditChecks,
 } from "../../utils/seo-helpers";
 
-/**
- * @param {{
- *   product: Object | null,
- *   shopDomain: string,
- *   onClose: () => void,
- * }} props
- */
 export function ProductDetailModal({ product, shopDomain, onClose }) {
     if (!product) return null;
 

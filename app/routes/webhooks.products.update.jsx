@@ -1,13 +1,12 @@
-/**
- * Webhook handler for products/update
- * 
- * HMAC verification: Handled automatically by authenticate.webhook()
- * Idempotency: Tracked via WebhookEvent table using X-Shopify-Webhook-Id
- * Error handling: Logs errors but returns 200 to prevent Shopify retries
- * 
- * Fetches full product details from Admin API for accurate SEO scoring
- * (webhook REST payload doesn't include SEO metafields).
- */
+// Handles the products/update webhook from Shopify.
+//
+// When a product is updated in Shopify, this fires automatically.
+// Instead of relying on the limited REST webhook payload, we use the
+// Admin API to fetch the full product (including SEO fields) and rescore it.
+//
+// Auth: HMAC verification is handled by authenticate.webhook()
+// Dedup: We track processed webhook IDs so we don't process the same one twice
+// Errors: We always return 200 so Shopify doesn't keep retrying
 
 import { authenticate, unauthenticated } from "../shopify.server";
 import prisma from "../db.server";
@@ -18,7 +17,7 @@ export const action = async ({ request }) => {
 
     console.log(`Received ${topic} webhook for ${shop}`);
 
-    // --- Idempotency check ---
+    // Have we already processed this exact webhook? Skip if so.
     const webhookId = request.headers.get("X-Shopify-Webhook-Id");
     if (webhookId) {
         const existing = await prisma.webhookEvent.findUnique({
@@ -34,10 +33,10 @@ export const action = async ({ request }) => {
     try {
         const productGid = `gid://shopify/Product/${payload.id}`;
 
-        // Get an admin API client for this shop (offline token)
+        // Grab an admin API client using the shop's offline access token
         const { admin } = await unauthenticated.admin(shop);
 
-        // Fetch full product details from Admin API and sync
+        // Fetch the full product from Shopify and sync it to our database
         const result = await syncSingleProduct(admin, shop, productGid);
 
         if (result) {
@@ -50,7 +49,7 @@ export const action = async ({ request }) => {
             );
         }
 
-        // --- Record webhook as processed ---
+        // Mark this webhook as processed so we don't handle it again
         if (webhookId) {
             await prisma.webhookEvent.create({
                 data: {
@@ -63,7 +62,7 @@ export const action = async ({ request }) => {
         }
     } catch (error) {
         console.error(`Error processing ${topic} webhook:`, error);
-        // Return 200 to prevent Shopify from retrying
+        // Always return 200 — we don't want Shopify retrying endlessly
     }
 
     return new Response("OK", { status: 200 });

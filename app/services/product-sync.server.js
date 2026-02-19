@@ -1,11 +1,10 @@
-/**
- * Product Sync Service
- * Fetches products from Shopify via GraphQL, scores them, and stores in local DB.
- */
+// Handles syncing products from Shopify into our local database.
+// Can sync everything at once (bulk) or just a single product (for webhooks).
 
 import prisma from "../db.server";
 import { calculateSeoScore } from "./seo-scoring.server";
 
+// Fetches a page of products with their SEO fields from Shopify.
 const PRODUCTS_QUERY = `#graphql
   query getProducts($first: Int!, $after: String) {
     products(first: $first, after: $after) {
@@ -30,12 +29,8 @@ const PRODUCTS_QUERY = `#graphql
   }
 `;
 
-/**
- * Map a Shopify GraphQL product node to our local DB format
- * @param {object} node - Shopify product node
- * @param {string} shopDomain
- * @returns {object}
- */
+// Takes a raw Shopify product node and transforms it into the shape
+// our database expects, including a freshly calculated SEO score.
 function mapProductNode(node, shopDomain) {
   const product = {
     title: node.title,
@@ -61,13 +56,9 @@ function mapProductNode(node, shopDomain) {
   };
 }
 
-/**
- * Sync products from Shopify to local database
- * Fetches first 50 products with cursor-based pagination.
- * @param {object} admin - Shopify Admin API client
- * @param {string} shopDomain - The shop's domain
- * @returns {Promise<{ synced: number }>}
- */
+// Syncs ALL products from Shopify to our local database.
+// Loops through every page (50 products at a time) using cursor pagination.
+// Each product gets scored and upserted into the DB.
 export async function syncProducts(admin, shopDomain) {
   let hasNextPage = true;
   let cursor = null;
@@ -85,7 +76,6 @@ export async function syncProducts(admin, shopDomain) {
     const responseJson = await response.json();
     const { edges, pageInfo } = responseJson.data.products;
 
-    // Upsert each product into the database
     for (const { node } of edges) {
       const productData = mapProductNode(node, shopDomain);
 
@@ -105,14 +95,8 @@ export async function syncProducts(admin, shopDomain) {
   return { synced: totalSynced };
 }
 
-/**
- * Sync a single product by fetching it from Shopify and updating the local DB.
- * Used by the webhook handler.
- * @param {object} admin - Shopify Admin API client
- * @param {string} shopDomain
- * @param {string} productGid - Shopify product GID
- * @returns {Promise<object|null>} Updated product or null
- */
+// Syncs a single product by its GID. Used by the webhook handler
+// so we can rescore just the product that changed, not everything.
 export async function syncSingleProduct(admin, shopDomain, productGid) {
   const SINGLE_PRODUCT_QUERY = `#graphql
     query getProduct($id: ID!) {

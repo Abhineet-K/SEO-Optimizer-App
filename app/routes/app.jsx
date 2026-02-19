@@ -11,7 +11,7 @@ export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
 
-  // Reconcile once on app load (shouldRevalidate prevents re-runs on navigation)
+  // Check if any products were added or deleted from the Shopify store since last visit
   let reconciliation = { deletedCount: 0, newCount: 0 };
   try {
     reconciliation = await reconcileProducts(admin, session.shop);
@@ -22,8 +22,8 @@ export const loader = async ({ request }) => {
   return { apiKey: process.env.SHOPIFY_API_KEY || "", reconciliation };
 };
 
-// Prevent parent loader from re-running on client-side navigations.
-// Reconciliation only runs on initial load / full page refresh.
+// Only run reconciliation once when the app first loads.
+// Without this, it would re-run every time the user navigates between pages.
 export const shouldRevalidate = () => false;
 
 export default function App() {
@@ -43,7 +43,7 @@ export default function App() {
   );
 }
 
-// Shopify needs Remix to catch some thrown responses, so that their headers are included in the response.
+// Shopify requires Remix to catch thrown responses so its headers are preserved.
 export function ErrorBoundary() {
   return boundary.error(useRouteError());
 }

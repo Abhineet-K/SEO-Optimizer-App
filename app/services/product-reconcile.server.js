@@ -1,15 +1,12 @@
-/**
- * Product Reconciliation Service
- *
- * Compares local DB products with Shopify's actual product list.
- * - Deletes products from DB that no longer exist in Shopify
- * - Reports new products that exist in Shopify but not in the local DB
- *
- * Uses a lightweight IDs-only query to minimize API overhead.
- */
+// Keeps our local product list in sync with Shopify.
+// Compares what we have in the database against what actually exists in the store.
+// Cleans up products that were deleted from Shopify and counts any new ones.
+// Uses a lightweight query that only fetches product IDs to keep things fast.
 
 import prisma from "../db.server";
 
+// Just grabs product IDs from Shopify — nothing else. This makes the
+// reconciliation check as cheap as possible on the API quota.
 const PRODUCT_IDS_QUERY = `#graphql
   query getProductIds($first: Int!, $after: String) {
     products(first: $first, after: $after) {
@@ -26,11 +23,7 @@ const PRODUCT_IDS_QUERY = `#graphql
   }
 `;
 
-/**
- * Fetch all product IDs from Shopify (lightweight — only IDs, no fields).
- * @param {Object} admin - Shopify Admin API client
- * @returns {Promise<Set<string>>} Set of Shopify product GIDs
- */
+// Walks through all pages of Shopify products and collects their IDs into a Set.
 async function fetchShopifyProductIds(admin) {
     const shopifyIds = new Set();
     let hasNextPage = true;
@@ -55,28 +48,22 @@ async function fetchShopifyProductIds(admin) {
     return shopifyIds;
 }
 
-/**
- * Reconcile local DB products against Shopify.
- *
- * - Deletes local products that no longer exist in Shopify
- * - Counts new products in Shopify that aren't yet in the local DB
- *
- * @param {Object} admin - Shopify Admin API client
- * @param {string} shopDomain
- * @returns {Promise<{ deletedCount: number, newCount: number }>}
- */
+// The main reconciliation logic. Compares our database with Shopify and:
+// 1. Deletes local products that no longer exist in Shopify
+// 2. Counts new products in Shopify that we haven't synced yet
+// Returns both counts so the UI can show appropriate banners.
 export async function reconcileProducts(admin, shopDomain) {
-    // 1. Fetch all product IDs from Shopify
+    // Get the full list of product IDs from Shopify
     const shopifyIds = await fetchShopifyProductIds(admin);
 
-    // 2. Fetch all local product IDs for this shop
+    // Get what we have locally
     const localProducts = await prisma.product.findMany({
         where: { shopDomain },
         select: { id: true },
     });
     const localIds = new Set(localProducts.map((p) => p.id));
 
-    // 3. Find deleted products (in DB but not in Shopify)
+    // Find products in our DB that Shopify no longer has (they got deleted)
     const deletedIds = [];
     for (const localId of localIds) {
         if (!shopifyIds.has(localId)) {
@@ -84,7 +71,7 @@ export async function reconcileProducts(admin, shopDomain) {
         }
     }
 
-    // 4. Delete orphaned products from DB
+    // Clean up the orphaned products from our database
     let deletedCount = 0;
     if (deletedIds.length > 0) {
         const result = await prisma.product.deleteMany({
@@ -95,11 +82,11 @@ export async function reconcileProducts(admin, shopDomain) {
         });
         deletedCount = result.count;
         console.log(
-            `Reconcile: Deleted ${deletedCount} orphaned products for ${shopDomain}`,
+            `Reconcile: Cleaned up ${deletedCount} deleted products for ${shopDomain}`,
         );
     }
 
-    // 5. Find new products (in Shopify but not in local DB)
+    // Find products in Shopify that we don't have yet (they're new)
     let newCount = 0;
     for (const shopifyId of shopifyIds) {
         if (!localIds.has(shopifyId)) {

@@ -17,7 +17,7 @@ import prisma from "../db.server";
 import { SCORE_THRESHOLDS } from "../constants/seo";
 import { getScoreTone } from "../utils/seo-helpers";
 
-// ─── LOADER ─────────────────────────────────────────────────────────
+// --- Load dashboard stats ---
 export const loader = async ({ request }) => {
   const { session } = await authenticate.admin(request);
   const shopDomain = session.shop;
@@ -44,7 +44,7 @@ export const loader = async ({ request }) => {
   };
 };
 
-// ─── COMPONENT ──────────────────────────────────────────────────────
+// --- Dashboard page ---
 export default function SeoDashboard() {
   const { summary } = useLoaderData();
   const { reconciliation } = useRouteLoaderData("routes/app") || {};
@@ -54,7 +54,7 @@ export default function SeoDashboard() {
     <Page>
       <TitleBar title="SEO Meta Optimizer Lite" />
       <BlockStack gap="500">
-        {/* Reconciliation banners */}
+        {/* Let the user know if products were added or removed from their store */}
         {reconciliation.deletedCount > 0 && (
           <Banner
             title={`${reconciliation.deletedCount} product${reconciliation.deletedCount === 1 ? " has" : "s have"} been removed from your Shopify store`}
@@ -87,7 +87,7 @@ export default function SeoDashboard() {
             </p>
           </Banner>
         )}
-        {/* ─── Welcome Card ─── */}
+        {/* Welcome message with quick links */}
         <Card>
           <BlockStack gap="300">
             <Text as="h2" variant="headingLg">
@@ -109,7 +109,7 @@ export default function SeoDashboard() {
           </BlockStack>
         </Card>
 
-        {/* ─── Analytics Summary Cards ─── */}
+        {/* At-a-glance numbers */}
         <Text as="h2" variant="headingMd">
           📊 SEO Overview
         </Text>
@@ -169,7 +169,7 @@ export default function SeoDashboard() {
           </Card>
         </InlineGrid>
 
-        {/* ─── Score Distribution ─── */}
+        {/* How products break down by score range */}
         <InlineGrid columns={smUp ? 3 : 1} gap="400">
           <Card>
             <BlockStack gap="200">
@@ -215,7 +215,7 @@ export default function SeoDashboard() {
           </Card>
         </InlineGrid>
 
-        {/* ─── Quick Actions ─── */}
+        {/* Empty state: no products synced yet */}
         {summary.totalProducts === 0 && (
           <Card>
             <BlockStack gap="300" inlineAlign="center">
