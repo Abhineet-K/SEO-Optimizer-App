@@ -89,8 +89,8 @@ app/
 npm install
 
 # Generate Prisma client and set up the database
+npx prisma migrate reset
 npx prisma generate
-npx prisma db push
 
 # Start the development server
 shopify app dev
